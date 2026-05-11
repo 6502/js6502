@@ -1,52 +1,113 @@
 <!DOCTYPE html>
 <html>
-  <head>
-    <meta charset='utf-8'>
-    <meta http-equiv="X-UA-Compatible" content="chrome=1">
+	<head>
+		<meta charset='utf-8'>
+		<meta http-equiv="X-UA-Compatible" content="chrome=1">
 
-    <link rel="stylesheet" type="text/css" href="stylesheets/stylesheet.css" media="screen" />
-    <link rel="stylesheet" type="text/css" href="stylesheets/pygment_trac.css" media="screen" />
-    <link rel="stylesheet" type="text/css" href="stylesheets/print.css" media="print" />
+		<link rel="stylesheet" type="text/css" href="stylesheets/stylesheet.css" media="screen" />
+		<link rel="stylesheet" type="text/css" href="stylesheets/pygment_trac.css" media="screen" />
+		<link rel="stylesheet" type="text/css" href="stylesheets/print.css" media="print" />
 
-    <title>Js6502 by 6502</title>
-  </head>
-
-  <body>
-
-    <header>
-      <div class="container">
-        <h1>Js6502</h1>
-        <h2>Javascript 6502 emulator</h2>
-
-        <section id="downloads">
-          <a href="https://github.com/6502/js6502/zipball/master" class="btn">Download as .zip</a>
-          <a href="https://github.com/6502/js6502/tarball/master" class="btn">Download as .tar.gz</a>
-          <a href="https://github.com/6502/js6502" class="btn btn-github"><span class="icon"></span>View on GitHub</a>
-          <a href="6502.html" class="btn">Open in browser</a>
-        </section>
-      </div>
-    </header>
-
-    <div class="container">
-      <section id="main_content">
-        <p>6502 Javascript emulator.</p>
-
-<p>Not an interpreter, but a JIT compiler to Javascript (that in
-turn gets JIT compiled to native code in many browsers)</p>
-
-<p>Includes a 6502 disassembler and a small assembler.</p>
-
-<p>Now with partial support of self-modifying code.</p>
-
-<p>Memory can be modified in MANY ways (including PHA or JSR) and code
-can be anywhere (including in the stack!). Current implementation
-works only if the memory change is done using STA, STX, STY, INC or
-DEC.</p>
-
-<p>Another shortcut is that "special locations" used for I/O do work
-only if accessed using STA abs / LDA abs instructions (normally on
-hardware implementations any read/write triggers the special behavior).</p>
-      </section>
-    </div>
-  </body>
+		<title>Js6502</title>
+	</head>
+	<body>
+		<header>
+			<div class="container">
+				<h1>Js6502</h1>
+				<h2>Javascript 6502 emulator</h2>
+				<section id="downloads">
+					<a href="https://github.com/6502/js6502/zipball/master"
+						class="btn">Download as .zip</a>
+					<a href="https://github.com/6502/js6502/tarball/master"
+						class="btn">Download as .tar.gz</a>
+					<a href="https://github.com/6502/js6502" class="btn btn-github">
+						<span class="icon"></span>View on GitHub</a>
+					<a href="6502.html" class="btn">Open in browser</a>
+				</section>
+			</div>
+		</header>
+		<div class="container">
+			<section id="main_content">
+				<h2>Overview</h2>
+				<p>
+					js6502 is a Javascript library that emulates a MOS 6502 CPU.
+					It's not an interpreter (which is how most 6502 emulation tools
+					work), but a JIT compiler to Javascript (which in turn gets JIT
+					compiled to native code in many browsers).	This makes it faster
+					than most, but also a little quirkier.	For exaple,
+					self-modifying code is a bit of a challenge (but there is partial
+					support of self-modifying code; more on that later.).
+				</p>
+				<p>
+					This also includes a small 6502 assembler and disassembler.
+					These are more for demo purposes than anything, but they're
+					definitely fun to play with.	It even has a demo with where
+					we "wired it up" to an HTML5 canvas.	And it's this feature
+					that makes js6502 a great tool for tinkering with building
+					your own emulator, or even a whole new 6502-based "fantasy"
+					console or computer of your design.
+				</p>
+			</section>
+			<section id="tutorial">
+				<h2>How to use js6502 in your projects</h2>
+				<p>
+					Of course, the main thing you'll need is basic understanding
+					of both JavaScript and 6502 Assembly; but if you're here, you
+					probably already knew that.	And explaining it all is <em>way<em>
+					beyond the scope of this tutorial.	If you don't know 6502
+					Assembly, or if you need a refresher, there's an excellent and
+					very complete tutorial called <a
+					href="https://skilldrick.github.io/easy6502/" target="_blank">
+					Easy 6502</a> where you can learn the basics.	As for JavaScript,
+					it's a lot easier to find tutorials.	Just enter "JavaScript
+					basics" in your search engine of choice.
+				</p>
+				<p>
+					But with those two obvious first steps aside, the rest becomes
+					learning how to "wire up" js6502 to whatever you're building.
+					It's a bit different from other libraries: there is no object
+					you have to create.	It's just a bunch of functions and data in
+					the global scope.	For example:
+				</p>
+				<ul>
+					<li>
+						The three CPU registers (<code>a</code>, <code>x</code> and
+						<code>y</code>)are global variables.	The stack pointer is
+						<code>sp</code>, the instruction pointer (program counter)
+						is <code>ip</code>, and the various flags are there too.
+						This makes debugging easier (you can run loops that print
+						their contents to the console, stuff like that).
+					</li>
+					<li>
+						The emulated memory is stored in a global variable
+						<code>m</code>.	If you want to import binary code compiled
+						with a different assembler, you can do that by loading the
+						bytes into this <code>m</code> array.	So if you want to use
+						DASM or ca65 or KickAssembler or whatever, you can do that.
+					</li>
+					<li>
+						There are two global arrays (technically they're objects, but
+						they're meant to be treated like arrays) for memory-mapped I/O.
+						These are called <code>special_read</code> and
+						<code>special_write</code>.	These arrays should contain
+						functions.	Whenever your Assembly code does an <code>LDA</code>
+						or <code>STA</code> (with absolute addressing mode only), the
+						functions will be called.	This makes it more efficient than
+						the alternatives (like a second loop that reads those addresses
+						and updates the canvas or plays a sound or whatever).
+					</li>
+					<li>
+						And finally, the global <code>run</code> function runs your
+						program.	Here is where the "magic" happens; this is where the
+						6502 machine code gets compiled/tranlsated (or "trans-piled" as 
+						some people like to call it) to JavaScript, and the JS runs.
+					</li>
+				</ul>
+				<!-- More info; work it in later
+				<p>Memory can be modified in MANY ways (including PHA or JSR) and code can be anywhere (including in the stack!). The current implementation works only if the memory change is done using STA, STX, STY, INC or DEC.</p>
+				<p>Another shortcut is that "special locations" used for I/O do work only if accessed using STA abs / LDA abs instructions (normally on hardware implementations any read/write triggers the special behavior).</p>
+				-->
+			</section>
+		</div>
+	</body>
 </html>
